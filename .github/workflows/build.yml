@@ -58,10 +58,15 @@ jobs:
       - name: Find XIAO RP2350 FQBN and compile
         run: |
           set -e
-          FQBN=$(arduino-cli board listall | awk '/rp2350.*xiao|xiao.*rp2350/i {print $1; exit}')
-          echo "Using FQBN: ${FQBN:-rp2040:rp2040:generic_rp2350}"
+          arduino-cli board listall | grep -iE 'xiao|rp2350' || true
+          FQBN=$(arduino-cli board listall | awk '/rp2350:rp2350:.*xiao|rp2350.*2350.*xiao/i {print $NF; exit}')
+          if [ -z "$FQBN" ]; then
+            FQBN=$(arduino-cli board listall | awk '/rp2350:rp2350:/ {print $NF}' | grep -iE 'xiao|2350' | head -n 1 || true)
+          fi
+          FQBN="${FQBN:-rp2040:rp2040:generic_rp2350}"
+          echo "Using FQBN: $FQBN"
           arduino-cli compile \
-            --fqbn "${FQBN:-rp2040:rp2040:generic_rp2350}" \
+            --fqbn "$FQBN" \
             --build-property "build.extra_flags=-ffp-contract=off" \
             --export-binaries \
             --output-dir build_out \
