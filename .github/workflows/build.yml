@@ -55,18 +55,11 @@ jobs:
           arduino-cli core update-index
           arduino-cli core install rp2040:rp2040
 
-      - name: Find XIAO RP2350 FQBN and compile
+      - name: Compile for Seeed XIAO RP2350
         run: |
           set -e
-          arduino-cli board listall | grep -iE 'xiao|rp2350' || true
-          FQBN=$(arduino-cli board listall | awk '/rp2350:rp2350:.*xiao|rp2350.*2350.*xiao/i {print $NF; exit}')
-          if [ -z "$FQBN" ]; then
-            FQBN=$(arduino-cli board listall | awk '/rp2350:rp2350:/ {print $NF}' | grep -iE 'xiao|2350' | head -n 1 || true)
-          fi
-          FQBN="${FQBN:-rp2040:rp2040:generic_rp2350}"
-          echo "Using FQBN: $FQBN"
           arduino-cli compile \
-            --fqbn "$FQBN" \
+            --fqbn rp2040:rp2040:seeed_xiao_rp2350 \
             --build-property "build.extra_flags=-ffp-contract=off" \
             --export-binaries \
             --output-dir build_out \
