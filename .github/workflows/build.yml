@@ -15,7 +15,25 @@ jobs:
       - name: Install arduino-cli
         run: |
           set -e
-          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR=/usr/local/bin sh
+          for attempt in 1 2 3 4 5; do
+            echo "Attempt $attempt to install arduino-cli..."
+            if curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors \
+              https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh \
+              | BINDIR=/usr/local/bin sh; then
+              break
+            fi
+            if [ "$attempt" -eq 5 ]; then
+              VERSION=$(curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors \
+                https://api.github.com/repos/arduino/arduino-cli/releases/latest \
+                | sed -n 's/.*"tag_name": *"v\([^"]*\)".*/\1/p' | head -n 1)
+              curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors \
+                "https://github.com/arduino/arduino-cli/releases/download/v${VERSION}/arduino-cli_${VERSION}_Linux_64bit.tar.gz" \
+                -o /tmp/cli.tar.gz
+              tar -xzf /tmp/cli.tar.gz -C /usr/local/bin arduino-cli
+              chmod +x /usr/local/bin/arduino-cli
+            fi
+            sleep 5
+          done
           arduino-cli version
 
       - name: Prepare sketch folder
