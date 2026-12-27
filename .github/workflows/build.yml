@@ -18,6 +18,17 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR=/usr/local/bin sh
           arduino-cli version
 
+      - name: Prepare sketch folder
+        run: |
+          set -e
+          mkdir -p em9_v2
+          for f in em9_v2.ino em9_hw.h em9_app_types.h em9_cal.h em9_count_flag.h em9_count_flag.c em9_controller.h em9_controller.c em9_board.h em9_board.c; do
+            if [ -f "$f" ]; then
+              mv "$f" em9_v2/
+            fi
+          done
+          ls -la em9_v2
+
       - name: Configure and install RP2040/RP2350 core
         run: |
           set -e
