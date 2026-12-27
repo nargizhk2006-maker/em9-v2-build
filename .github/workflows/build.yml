@@ -13,10 +13,14 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install arduino-cli
-        uses: arduino/setup-cli@v1
+        run: |
+          set -e
+          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | BINDIR=/usr/local/bin sh
+          arduino-cli version
 
       - name: Configure and install RP2040/RP2350 core
         run: |
+          set -e
           arduino-cli config init
           arduino-cli config set board_manager.additional_urls https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json
           arduino-cli core update-index
@@ -24,6 +28,7 @@ jobs:
 
       - name: Find XIAO RP2350 FQBN and compile
         run: |
+          set -e
           FQBN=$(arduino-cli board listall | awk '/rp2350.*xiao|xiao.*rp2350/i {print $1; exit}')
           echo "Using FQBN: ${FQBN:-rp2040:rp2040:generic_rp2350}"
           arduino-cli compile \
