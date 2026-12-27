@@ -1,0 +1,42 @@
+name: Build EM9 v2 UF2
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install arduino-cli
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh
+          echo "$HOME/bin" >> $GITHUB_PATH
+
+      - name: Configure and install RP2040/RP2350 core
+        run: |
+          arduino-cli config init
+          arduino-cli config set board_manager.additional_urls https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json
+          arduino-cli core update-index
+          arduino-cli core install rp2040:rp2040
+
+      - name: Find XIAO RP2350 FQBN and compile
+        run: |
+          FQBN=$(arduino-cli board listall | awk '/rp2350.*xiao|xiao.*rp2350/i {print $1; exit}')
+          echo "Using FQBN: ${FQBN:-rp2040:rp2040:generic_rp2350}"
+          arduino-cli compile \
+            --fqbn "${FQBN:-rp2040:rp2040:generic_rp2350}" \
+            --build-property "build.extra_flags=-ffp-contract=off" \
+            --export-binaries \
+            --output-dir build_out \
+            em9_v2
+
+      - name: Upload UF2 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: em9_v2-uf2
+          path: build_out/*.uf2
